@@ -1,0 +1,61 @@
+name: tracker
+
+on:
+  schedule:
+    # GitHub suele retrasar los horarios más de una hora. Por eso hay cuatro
+    # disparos de respaldo, de lunes a viernes (hora de Argentina):
+    # 22:13, 22:41, 23:17 y 23:43. El primero que arranca espera hasta las 23:50.
+    # Los siguientes quedan en cola y terminan solos en un minuto.
+    - cron: "13 1 * * 2-6"
+    - cron: "41 1 * * 2-6"
+    - cron: "17 2 * * 2-6"
+    - cron: "43 2 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Solo comprobar clave y canal (no espera el directo)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  seguir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Esperar y seguir el directo
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
+          LIMITE_TOTAL_MIN: "120"     # termina siempre a las 02:00
+          LIMITE_INICIO_MIN: "90"     # cancela si no hay directo a la 01:30
+          LIMITE_REINICIO_MIN: "30"   # una falla antes de las 00:30 permite reinicio
+          PRUEBA: ${{ inputs.prueba && '1' || '' }}
+        run: python tracker.py
+
+      - name: Dibujar la gráfica
+        if: always()
+        run: python grafica.py picos.csv grafica.png
+
+      - name: Guardar datos en el repositorio
+        if: always()
+        run: |
+          git config user.name "tracker-bot"
+          git config user.email "tracker-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "datos $(date -u +%F)" && git pull --rebase && git push)
