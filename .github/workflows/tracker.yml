@@ -2,8 +2,14 @@ name: tracker
 
 on:
   schedule:
-    # 02:50 UTC de martes a sábado = 23:50 hora de Argentina de lunes a viernes
-    - cron: "50 2 * * 2-6"
+    # GitHub suele retrasar los horarios más de una hora. Por eso hay cuatro
+    # disparos de respaldo, de lunes a viernes (hora de Argentina):
+    # 22:13, 22:41, 23:17 y 23:43. El primero que arranca espera hasta las 23:50.
+    # Los siguientes quedan en cola y terminan solos en un minuto.
+    - cron: "13 1 * * 2-6"
+    - cron: "41 1 * * 2-6"
+    - cron: "17 2 * * 2-6"
+    - cron: "43 2 * * 2-6"
   workflow_dispatch:
     inputs:
       prueba:
@@ -21,7 +27,7 @@ concurrency:
 jobs:
   seguir:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
