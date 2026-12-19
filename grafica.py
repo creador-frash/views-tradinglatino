@@ -48,6 +48,7 @@ ax.set_ylabel("Espectadores (pico)", color=TEXTO)
 ax.set_ylim(0, max(picos) * 1.15)
 ax.grid(axis="y", color=GRIS, linewidth=0.8)
 ax.tick_params(colors=TEXTO)
+ax.xaxis.set_major_locator(mdates.DayLocator())
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%d/%m"))
 for s in ax.spines.values():
     s.set_visible(False)
